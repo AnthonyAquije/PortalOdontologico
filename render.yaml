@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: portal-odontologico-api
+    runtime: docker
+    plan: free
+    rootDir: backend/portal-odontologico-api
+    dockerfilePath: Dockerfile
