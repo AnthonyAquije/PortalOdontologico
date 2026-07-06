@@ -550,7 +550,7 @@ function PatientDashboard({ setScreen }: { setScreen: (s: Screen) => void }) {
   });
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/dashboard")
+    fetch("https://portal-odontologico-api.onrender.com/api/dashboard")
       .then((res) => res.json())
       .then((data) => setDashboard(data));
   }, []);
@@ -872,9 +872,9 @@ function ClinicalHistory() {
   });
 
   const cargarHistorial = async () => {
-  const historialRes = await fetch("http://localhost:8080/api/historial");
-  const pacientesRes = await fetch("http://localhost:8080/api/pacientes");
-  const odontologosRes = await fetch("http://localhost:8080/api/odontologos");
+  const historialRes = await fetch("https://portal-odontologico-api.onrender.com/api/historial");
+  const pacientesRes = await fetch("https://portal-odontologico-api.onrender.com/api/pacientes");
+  const odontologosRes = await fetch("https://portal-odontologico-api.onrender.com/api/odontologos");
 
   setHistorial(await historialRes.json());
   setPacientes(await pacientesRes.json());
@@ -883,8 +883,8 @@ function ClinicalHistory() {
 
   const guardarHistorial = async () => {
     const url = editandoId
-      ? `http://localhost:8080/api/historial/${editandoId}`
-      : "http://localhost:8080/api/historial";
+      ? `https://portal-odontologico-api.onrender.com/api/historial/${editandoId}`
+      : "https://portal-odontologico-api.onrender.com/api/historial";
 
     await fetch(url, {
       method: editandoId ? "PUT" : "POST",
@@ -918,7 +918,7 @@ function ClinicalHistory() {
   };
 
   const eliminarHistorial = async (id: number) => {
-    await fetch(`http://localhost:8080/api/historial/${id}`, {
+    await fetch(`https://portal-odontologico-api.onrender.com/api/historial/${id}`, {
       method: "DELETE",
     });
     cargarHistorial();
@@ -1049,9 +1049,9 @@ function Treatments() {
   ];
 
   const cargarDatos = async () => {
-    const tratamientosRes = await fetch("http://localhost:8080/api/tratamientos");
-    const pacientesRes = await fetch("http://localhost:8080/api/pacientes");
-    const odontologosRes = await fetch("http://localhost:8080/api/odontologos");
+    const tratamientosRes = await fetch("https://portal-odontologico-api.onrender.com/api/tratamientos");
+    const pacientesRes = await fetch("https://portal-odontologico-api.onrender.com/api/pacientes");
+    const odontologosRes = await fetch("https://portal-odontologico-api.onrender.com/api/odontologos");
 
     setTratamientos(await tratamientosRes.json());
     setPacientes(await pacientesRes.json());
@@ -1060,8 +1060,8 @@ function Treatments() {
 
   const guardarTratamiento = async () => {
     const url = editandoId
-      ? `http://localhost:8080/api/tratamientos/${editandoId}`
-      : "http://localhost:8080/api/tratamientos";
+      ? `https://portal-odontologico-api.onrender.com/api/tratamientos/${editandoId}`
+      : "https://portal-odontologico-api.onrender.com/api/tratamientos";
 
     await fetch(url, {
       method: editandoId ? "PUT" : "POST",
@@ -1097,7 +1097,7 @@ function Treatments() {
   };
 
   const eliminarTratamiento = async (id: number) => {
-    await fetch(`http://localhost:8080/api/tratamientos/${id}`, {
+    await fetch(`https://portal-odontologico-api.onrender.com/api/tratamientos/${id}`, {
       method: "DELETE",
     });
     cargarDatos();
@@ -1244,15 +1244,15 @@ function PatientManagement({ setScreen }: { setScreen: (s: Screen) => void }) {
   const [editandoId, setEditandoId] = useState<number | null>(null);
 
   const cargarPacientes = async () => {
-    const res = await fetch("http://localhost:8080/api/pacientes");
+    const res = await fetch("https://portal-odontologico-api.onrender.com/api/pacientes");
     const data = await res.json();
     setPatients(data);
   };
 
   const guardarPaciente = async () => {
   const url = editandoId
-    ? `http://localhost:8080/api/pacientes/${editandoId}`
-    : "http://localhost:8080/api/pacientes";
+    ? `https://portal-odontologico-api.onrender.com/api/pacientes/${editandoId}`
+    : "https://portal-odontologico-api.onrender.com/api/pacientes";
 
   await fetch(url, {
     method: editandoId ? "PUT" : "POST",
@@ -1266,7 +1266,7 @@ function PatientManagement({ setScreen }: { setScreen: (s: Screen) => void }) {
 };
 
   const eliminarPaciente = async (id: number) => {
-    await fetch(`http://localhost:8080/api/pacientes/${id}`, {
+    await fetch(`https://portal-odontologico-api.onrender.com/api/pacientes/${id}`, {
       method: "DELETE",
     });
     cargarPacientes();
@@ -1527,9 +1527,9 @@ function AppointmentManagement() {
   });
 
   const cargarDatos = async () => {
-    const citasRes = await fetch("http://localhost:8080/api/citas");
-    const pacientesRes = await fetch("http://localhost:8080/api/pacientes");
-    const odontologosRes = await fetch("http://localhost:8080/api/odontologos");
+    const citasRes = await fetch("https://portal-odontologico-api.onrender.com/api/citas");
+    const pacientesRes = await fetch("https://portal-odontologico-api.onrender.com/api/pacientes");
+    const odontologosRes = await fetch("https://portal-odontologico-api.onrender.com/api/odontologos");
 
     setAppointments(await citasRes.json());
     setPacientes(await pacientesRes.json());
@@ -1538,8 +1538,8 @@ function AppointmentManagement() {
 
   const guardarCita = async () => {
     const url = editandoId
-      ? `http://localhost:8080/api/citas/${editandoId}`
-      : "http://localhost:8080/api/citas";
+      ? `https://portal-odontologico-api.onrender.com/api/citas/${editandoId}`
+      : "https://portal-odontologico-api.onrender.com/api/citas";
 
     await fetch(url, {
       method: editandoId ? "PUT" : "POST",
@@ -1573,7 +1573,7 @@ function AppointmentManagement() {
   };
 
   const eliminarCita = async (id: number) => {
-    await fetch(`http://localhost:8080/api/citas/${id}`, {
+    await fetch(`https://portal-odontologico-api.onrender.com/api/citas/${id}`, {
       method: "DELETE",
     });
 
@@ -1738,15 +1738,15 @@ function UserManagement() {
   ];
 
   const cargarOdontologos = async () => {
-    const res = await fetch("http://localhost:8080/api/odontologos");
+    const res = await fetch("https://portal-odontologico-api.onrender.com/api/odontologos");
     const data = await res.json();
     setOdontologos(data);
   };
 
   const guardarOdontologo = async () => {
     const url = editandoId
-      ? `http://localhost:8080/api/odontologos/${editandoId}`
-      : "http://localhost:8080/api/odontologos";
+      ? `https://portal-odontologico-api.onrender.com/api/odontologos/${editandoId}`
+      : "https://portal-odontologico-api.onrender.com/api/odontologos";
 
     await fetch(url, {
       method: editandoId ? "PUT" : "POST",
@@ -1771,7 +1771,7 @@ function UserManagement() {
   };
 
   const eliminarOdontologo = async (id: number) => {
-    await fetch(`http://localhost:8080/api/odontologos/${id}`, {
+    await fetch(`https://portal-odontologico-api.onrender.com/api/odontologos/${id}`, {
       method: "DELETE",
     });
     cargarOdontologos();
@@ -1895,7 +1895,7 @@ function Reports() {
   });
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/dashboard")
+    fetch("https://portal-odontologico-api.onrender.com/api/dashboard")
       .then((res) => res.json())
       .then((data) => setDashboard(data));
   }, []);
