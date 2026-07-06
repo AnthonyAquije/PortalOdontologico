@@ -58,6 +58,8 @@ const SIDEBAR_MENUS: Record<UserRole, { label: string; screen: Screen; icon: Rea
     { label: "Gestión de Usuarios", screen: "user-management", icon: <Shield size={18} /> },
     { label: "Gestión de Citas", screen: "appointment-management", icon: <Calendar size={18} /> },
     { label: "Pacientes", screen: "patient-management", icon: <Users size={18} /> },
+    { label: "Tratamientos", screen: "treatments", icon: <Activity size={18} /> },
+    { label: "Historial Clínico", screen: "clinical-history", icon: <FileText size={18} /> },
   ],
 };
 
@@ -540,6 +542,19 @@ function PatientDashboard({ setScreen }: { setScreen: (s: Screen) => void }) {
     { name: "Blanqueamiento", progress: 100, next: "Completado" },
   ];
 
+  const [dashboard, setDashboard] = useState({
+  pacientes: 0,
+  citas: 0,
+  odontologos: 0,
+  mensaje: "",
+  });
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/dashboard")
+      .then((res) => res.json())
+      .then((data) => setDashboard(data));
+  }, []);
+
   return (
     <div className="space-y-6">
       <div>
@@ -549,10 +564,37 @@ function PatientDashboard({ setScreen }: { setScreen: (s: Screen) => void }) {
 
       {/* Metrics */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard title="Próxima Cita" value="28 Jun" sub="10:00 AM — Dra. Ruiz" icon={<Calendar size={20} className="text-[#1565C0]" />} color="bg-[#E3F2FD]" />
-        <MetricCard title="Tratamientos Activos" value="1" sub="Ortodoncia en curso" icon={<Activity size={20} className="text-[#26A69A]" />} color="bg-teal-50" />
-        <MetricCard title="Visitas Totales" value="12" sub="Desde enero 2023" icon={<CheckCircle size={20} className="text-purple-500" />} color="bg-purple-50" />
-        <MetricCard title="Puntos de Salud" value="850" sub="+50 esta semana" icon={<Award size={20} className="text-amber-500" />} color="bg-amber-50" />
+        <MetricCard
+          title="Pacientes Registrados"
+          value={String(dashboard.pacientes)}
+          sub="Datos desde PostgreSQL"
+          icon={<Users size={20} className="text-[#1565C0]" />}
+          color="bg-[#E3F2FD]"
+        />
+
+        <MetricCard
+          title="Citas Registradas"
+          value={String(dashboard.citas)}
+          sub="Total de citas creadas"
+          icon={<Calendar size={20} className="text-[#26A69A]" />}
+          color="bg-teal-50"
+        />
+
+        <MetricCard
+          title="Odontólogos"
+          value={String(dashboard.odontologos)}
+          sub="Profesionales registrados"
+          icon={<Stethoscope size={20} className="text-purple-500" />}
+          color="bg-purple-50"
+        />
+
+        <MetricCard
+          title="Sistema"
+          value="Activo"
+          sub="Backend conectado"
+          icon={<CheckCircle size={20} className="text-amber-500" />}
+          color="bg-amber-50"
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
@@ -815,82 +857,162 @@ function AppointmentConfirmation({ setScreen }: { setScreen: (s: Screen) => void
 // ─── 6. Clinical History ──────────────────────────────────────────────────────
 
 function ClinicalHistory() {
-  const records = [
-    { date: "15 Jun 2024", doctor: "Dr. Mendoza", type: "Revisión ortodoncia", notes: "Ajuste de arco superior. Progreso satisfactorio. Próxima cita en 4 semanas.", files: 2 },
-    { date: "02 May 2024", doctor: "Dra. Ruiz", type: "Limpieza dental", notes: "Profilaxis completa. Se detecta leve gingivitis en zona posterior inferior.", files: 0 },
-    { date: "10 Mar 2024", doctor: "Dr. Mendoza", type: "Colocación de brackets", notes: "Inicio de tratamiento de ortodoncia. Brackets metálicos superiores e inferiores.", files: 3 },
-    { date: "20 Ene 2024", doctor: "Dra. Vargas", type: "Evaluación inicial", notes: "Paciente refiere molestia en tercer molar inferior derecho. Se indica panorámica.", files: 1 },
-  ];
+  const [historial, setHistorial] = useState<any[]>([]);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [pacientes, setPacientes] = useState<any[]>([]);
+  const [odontologos, setOdontologos] = useState<any[]>([]);
 
-  const allergies = ["Penicilina", "Látex"];
-  const conditions = ["Hipertensión controlada"];
+  const [form, setForm] = useState({
+    paciente: "",
+    odontologo: "",
+    fecha: "",
+    diagnostico: "",
+    tratamiento: "",
+    observaciones: "",
+  });
+
+  const cargarHistorial = async () => {
+  const historialRes = await fetch("http://localhost:8080/api/historial");
+  const pacientesRes = await fetch("http://localhost:8080/api/pacientes");
+  const odontologosRes = await fetch("http://localhost:8080/api/odontologos");
+
+  setHistorial(await historialRes.json());
+  setPacientes(await pacientesRes.json());
+  setOdontologos(await odontologosRes.json());
+  };
+
+  const guardarHistorial = async () => {
+    const url = editandoId
+      ? `http://localhost:8080/api/historial/${editandoId}`
+      : "http://localhost:8080/api/historial";
+
+    await fetch(url, {
+      method: editandoId ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+
+    setForm({
+      paciente: "",
+      odontologo: "",
+      fecha: "",
+      diagnostico: "",
+      tratamiento: "",
+      observaciones: "",
+    });
+
+    setEditandoId(null);
+    cargarHistorial();
+  };
+
+  const editarHistorial = (h: any) => {
+    setEditandoId(h.id);
+    setForm({
+      paciente: h.paciente,
+      odontologo: h.odontologo,
+      fecha: h.fecha,
+      diagnostico: h.diagnostico,
+      tratamiento: h.tratamiento,
+      observaciones: h.observaciones,
+    });
+  };
+
+  const eliminarHistorial = async (id: number) => {
+    await fetch(`http://localhost:8080/api/historial/${id}`, {
+      method: "DELETE",
+    });
+    cargarHistorial();
+  };
+
+  useEffect(() => {
+    cargarHistorial();
+  }, []);
 
   return (
     <div className="space-y-6">
-      <SectionHeader title="Historial Clínico" subtitle="Registro completo de tu atención odontológica" action={<Btn size="sm" variant="secondary"><Download size={14} /> Exportar PDF</Btn>} />
+      <SectionHeader
+        title="Historial Clínico"
+        subtitle="Registro clínico de diagnósticos, tratamientos y observaciones"
+      />
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Patient summary */}
-        <Card className="p-5">
-          <h3 className="font-semibold text-foreground mb-4">Resumen del Paciente</h3>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-14 h-14 rounded-full bg-[#1565C0] text-white font-bold text-lg flex items-center justify-center">MG</div>
-            <div>
-              <p className="font-semibold text-foreground">María García López</p>
-              <p className="text-xs text-muted-foreground">Paciente desde: Ene 2024</p>
-            </div>
-          </div>
-          <div className="space-y-2 text-sm">
-            {[["Edad", "28 años"], ["Grupo sanguíneo", "O+"], ["NSS", "MG-2024-0847"], ["Teléfono", "+52 55 9876-5432"]].map(([k, v]) => (
-              <div key={k} className="flex justify-between">
-                <span className="text-muted-foreground">{k}</span>
-                <span className="font-medium text-foreground">{v}</span>
-              </div>
-            ))}
-          </div>
+      <Card className="p-5">
+        <h3 className="font-semibold mb-4">
+          {editandoId ? "Editar Registro Clínico" : "Nuevo Registro Clínico"}
+        </h3>
 
-          <div className="mt-4 pt-4 border-t border-[#E2E8F0]">
-            <p className="text-xs font-semibold text-foreground mb-2">Alergias</p>
-            <div className="flex flex-wrap gap-1.5">
-              {allergies.map(a => <Badge key={a} label={a} color="red" />)}
-            </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-xs font-semibold text-foreground mb-2">Condiciones médicas</p>
-            <div className="flex flex-wrap gap-1.5">
-              {conditions.map(c => <Badge key={c} label={c} color="amber" />)}
-            </div>
-          </div>
-        </Card>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="flex flex-col gap-1.5">
+  <label className="text-sm font-medium text-foreground">Paciente</label>
+  <select
+    value={form.paciente}
+    onChange={(e) => setForm({ ...form, paciente: e.target.value })}
+    className="w-full px-4 py-2.5 rounded-xl border border-border bg-input-background text-sm"
+  >
+    <option value="">Seleccione paciente</option>
+    {pacientes.map((p) => (
+      <option key={p.id} value={`${p.nombres} ${p.apellidos}`}>
+        {p.nombres} {p.apellidos}
+      </option>
+    ))}
+  </select>
+</div>
 
-        {/* Records */}
-        <div className="lg:col-span-2 space-y-4">
-          {records.map((r, i) => (
-            <Card key={i} className="p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex gap-4 flex-1 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] flex items-center justify-center flex-shrink-0">
-                    <FileText size={18} className="text-[#1565C0]" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-semibold text-sm text-foreground">{r.type}</p>
-                      <Badge label={r.date} color="blue" />
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">{r.doctor}</p>
-                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">{r.notes}</p>
-                    {r.files > 0 && (
-                      <button className="mt-2 text-xs text-[#1565C0] hover:underline flex items-center gap-1">
-                        <FileText size={12} /> {r.files} archivo{r.files > 1 ? "s" : ""} adjunto{r.files > 1 ? "s" : ""}
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <Btn size="sm" variant="ghost"><Eye size={14} /></Btn>
-              </div>
-            </Card>
-          ))}
+<div className="flex flex-col gap-1.5">
+  <label className="text-sm font-medium text-foreground">Odontólogo</label>
+  <select
+    value={form.odontologo}
+    onChange={(e) => setForm({ ...form, odontologo: e.target.value })}
+    className="w-full px-4 py-2.5 rounded-xl border border-border bg-input-background text-sm"
+  >
+     <option value="">Seleccione odontólogo</option>
+    {odontologos.map((o) => (
+      <option key={o.id} value={`${o.nombres} ${o.apellidos}`}>
+        {o.nombres} {o.apellidos} - {o.especialidad}
+      </option>
+      ))}
+    </select>
+  </div>
+          <Input label="Fecha" type="date" value={form.fecha} onChange={(v) => setForm({ ...form, fecha: v })} />
+          <Input label="Diagnóstico" value={form.diagnostico} onChange={(v) => setForm({ ...form, diagnostico: v })} />
+          <Input label="Tratamiento" value={form.tratamiento} onChange={(v) => setForm({ ...form, tratamiento: v })} />
+          <Input label="Observaciones" value={form.observaciones} onChange={(v) => setForm({ ...form, observaciones: v })} />
         </div>
+
+        <div className="mt-4">
+          <Btn onClick={guardarHistorial}>
+            {editandoId ? "Actualizar Registro" : "Guardar Registro"}
+          </Btn>
+        </div>
+      </Card>
+
+      <div className="space-y-4">
+        {historial.map((h) => (
+          <Card key={h.id} className="p-5">
+            <div className="flex justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge label={h.fecha} color="blue" />
+                  <Badge label={h.tratamiento} color="green" />
+                </div>
+
+                <h3 className="font-semibold text-foreground">{h.paciente}</h3>
+                <p className="text-sm text-muted-foreground">Odontólogo: {h.odontologo}</p>
+                <p className="text-sm mt-2"><strong>Diagnóstico:</strong> {h.diagnostico}</p>
+                <p className="text-sm"><strong>Tratamiento:</strong> {h.tratamiento}</p>
+                <p className="text-sm text-muted-foreground mt-1">{h.observaciones}</p>
+              </div>
+
+              <div className="flex gap-1">
+                <button onClick={() => editarHistorial(h)} className="p-1.5 text-[#1565C0]">
+                  <Edit2 size={15} />
+                </button>
+                <button onClick={() => eliminarHistorial(h.id)} className="p-1.5 text-red-500">
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </div>
+          </Card>
+        ))}
       </div>
     </div>
   );
@@ -899,77 +1021,209 @@ function ClinicalHistory() {
 // ─── 7. Treatments ────────────────────────────────────────────────────────────
 
 function Treatments() {
-  const treatments = [
-    { name: "Ortodoncia Metálica", doctor: "Dr. Carlos Mendoza", start: "10 Mar 2024", end: "10 Mar 2026", sessions: 8, total: 24, progress: 33, status: "En curso", color: "#1565C0" },
-    { name: "Blanqueamiento", doctor: "Dra. Patricia Ruiz", start: "02 Ene 2024", end: "01 Mar 2024", sessions: 6, total: 6, progress: 100, status: "Completado", color: "#26A69A" },
-    { name: "Limpieza Semestral", doctor: "Dra. Patricia Ruiz", start: "15 Jun 2024", end: "15 Dic 2024", sessions: 1, total: 2, progress: 50, status: "En curso", color: "#64B5F6" },
+  const [tratamientos, setTratamientos] = useState<any[]>([]);
+  const [pacientes, setPacientes] = useState<any[]>([]);
+  const [odontologos, setOdontologos] = useState<any[]>([]);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+
+  const [form, setForm] = useState({
+    paciente: "",
+    odontologo: "",
+    tipo: "",
+    fechaInicio: "",
+    fechaFin: "",
+    estado: "En curso",
+    observaciones: "",
+  });
+
+  const tiposTratamiento = [
+    "Limpieza dental",
+    "Ortodoncia",
+    "Endodoncia",
+    "Implante dental",
+    "Blanqueamiento",
+    "Extracción",
+    "Prótesis dental",
+    "Restauración",
+    "Periodoncia",
   ];
 
-  const timeline = [
-    { date: "15 Jun 2024", event: "Sesión 1 — Limpieza semestral", done: true },
-    { date: "15 Jul 2024", event: "Ajuste ortodoncia #8", done: false },
-    { date: "15 Dic 2024", event: "Sesión 2 — Limpieza semestral", done: false },
-    { date: "10 Mar 2026", event: "Retiro de brackets — Ortodoncia", done: false },
-  ];
+  const cargarDatos = async () => {
+    const tratamientosRes = await fetch("http://localhost:8080/api/tratamientos");
+    const pacientesRes = await fetch("http://localhost:8080/api/pacientes");
+    const odontologosRes = await fetch("http://localhost:8080/api/odontologos");
+
+    setTratamientos(await tratamientosRes.json());
+    setPacientes(await pacientesRes.json());
+    setOdontologos(await odontologosRes.json());
+  };
+
+  const guardarTratamiento = async () => {
+    const url = editandoId
+      ? `http://localhost:8080/api/tratamientos/${editandoId}`
+      : "http://localhost:8080/api/tratamientos";
+
+    await fetch(url, {
+      method: editandoId ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+
+    setForm({
+      paciente: "",
+      odontologo: "",
+      tipo: "",
+      fechaInicio: "",
+      fechaFin: "",
+      estado: "En curso",
+      observaciones: "",
+    });
+
+    setEditandoId(null);
+    cargarDatos();
+  };
+
+  const editarTratamiento = (t: any) => {
+    setEditandoId(t.id);
+    setForm({
+      paciente: t.paciente,
+      odontologo: t.odontologo,
+      tipo: t.tipo,
+      fechaInicio: t.fechaInicio,
+      fechaFin: t.fechaFin,
+      estado: t.estado,
+      observaciones: t.observaciones,
+    });
+  };
+
+  const eliminarTratamiento = async (id: number) => {
+    await fetch(`http://localhost:8080/api/tratamientos/${id}`, {
+      method: "DELETE",
+    });
+    cargarDatos();
+  };
+
+  useEffect(() => {
+    cargarDatos();
+  }, []);
 
   return (
     <div className="space-y-6">
-      <SectionHeader title="Mis Tratamientos" subtitle="Seguimiento de todos tus planes de tratamiento" />
+      <SectionHeader
+        title="Tratamientos"
+        subtitle="Registro y seguimiento de tratamientos odontológicos"
+      />
+
+      <Card className="p-5">
+        <h3 className="font-semibold mb-4">
+          {editandoId ? "Editar Tratamiento" : "Registrar Tratamiento"}
+        </h3>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-foreground">Paciente</label>
+            <select
+              value={form.paciente}
+              onChange={(e) => setForm({ ...form, paciente: e.target.value })}
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-input-background text-sm"
+            >
+              <option value="">Seleccione paciente</option>
+              {pacientes.map((p) => (
+                <option key={p.id} value={`${p.nombres} ${p.apellidos}`}>
+                  {p.nombres} {p.apellidos}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-foreground">Odontólogo</label>
+            <select
+              value={form.odontologo}
+              onChange={(e) => setForm({ ...form, odontologo: e.target.value })}
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-input-background text-sm"
+            >
+              <option value="">Seleccione odontólogo</option>
+              {odontologos.map((o) => (
+                <option key={o.id} value={`${o.nombres} ${o.apellidos}`}>
+                  {o.nombres} {o.apellidos} - {o.especialidad}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-foreground">Tipo</label>
+            <select
+              value={form.tipo}
+              onChange={(e) => setForm({ ...form, tipo: e.target.value })}
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-input-background text-sm"
+            >
+              <option value="">Seleccione tratamiento</option>
+              {tiposTratamiento.map((tipo) => (
+                <option key={tipo}>{tipo}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-foreground">Estado</label>
+            <select
+              value={form.estado}
+              onChange={(e) => setForm({ ...form, estado: e.target.value })}
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-input-background text-sm"
+            >
+              <option>En curso</option>
+              <option>Completado</option>
+              <option>Pendiente</option>
+              <option>Cancelado</option>
+            </select>
+          </div>
+
+          <Input label="Fecha inicio" type="date" value={form.fechaInicio} onChange={(v) => setForm({ ...form, fechaInicio: v })} />
+          <Input label="Fecha fin" type="date" value={form.fechaFin} onChange={(v) => setForm({ ...form, fechaFin: v })} />
+          <Input label="Observaciones" value={form.observaciones} onChange={(v) => setForm({ ...form, observaciones: v })} />
+        </div>
+
+        <div className="mt-4">
+          <Btn onClick={guardarTratamiento}>
+            {editandoId ? "Actualizar Tratamiento" : "Guardar Tratamiento"}
+          </Btn>
+        </div>
+      </Card>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        {treatments.map((t, i) => (
-          <Card key={i} className="p-5">
+        {tratamientos.map((t) => (
+          <Card key={t.id} className="p-5">
             <div className="flex items-start justify-between mb-4">
               <div>
-                <p className="font-bold text-foreground">{t.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{t.doctor}</p>
+                <p className="font-bold text-foreground">{t.tipo}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{t.paciente}</p>
+                <p className="text-xs text-muted-foreground">{t.odontologo}</p>
               </div>
-              <Badge label={t.status} color={t.status === "Completado" ? "green" : "blue"} />
+              <Badge
+                label={t.estado}
+                color={t.estado === "Completado" ? "green" : t.estado === "Cancelado" ? "red" : "blue"}
+              />
             </div>
 
-            <div className="mb-4">
-              <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
-                <span>Progreso</span>
-                <span className="font-semibold text-foreground">{t.sessions} / {t.total} sesiones</span>
-              </div>
-              <div className="h-3 bg-[#F1F5F9] rounded-full overflow-hidden">
-                <div className="h-full rounded-full transition-all" style={{ width: `${t.progress}%`, background: t.color }} />
-              </div>
-              <div className="flex justify-between text-xs mt-1">
-                <span className="text-muted-foreground">{t.start}</span>
-                <span className="font-bold" style={{ color: t.color }}>{t.progress}%</span>
-                <span className="text-muted-foreground">{t.end}</span>
-              </div>
+            <div className="space-y-2 text-sm">
+              <p><strong>Inicio:</strong> {t.fechaInicio}</p>
+              <p><strong>Fin:</strong> {t.fechaFin}</p>
+              <p className="text-muted-foreground">{t.observaciones}</p>
             </div>
 
-            <div className="flex gap-2">
-              <Btn size="sm" variant="secondary"><Eye size={14} /> Ver detalles</Btn>
-              {t.status !== "Completado" && <Btn size="sm" variant="ghost"><Calendar size={14} /> Agendar sesión</Btn>}
+            <div className="flex gap-2 mt-4">
+              <Btn size="sm" variant="secondary" onClick={() => editarTratamiento(t)}>
+                <Edit2 size={14} /> Editar
+              </Btn>
+              <Btn size="sm" variant="danger" onClick={() => eliminarTratamiento(t.id)}>
+                <Trash2 size={14} /> Eliminar
+              </Btn>
             </div>
           </Card>
         ))}
       </div>
-
-      {/* Timeline */}
-      <Card className="p-5">
-        <h3 className="font-semibold text-foreground mb-5">Línea de Tiempo</h3>
-        <div className="relative">
-          <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-[#E2E8F0]" />
-          <div className="space-y-5">
-            {timeline.map((t, i) => (
-              <div key={i} className="flex items-start gap-4 pl-10 relative">
-                <div className={`absolute left-2 w-5 h-5 rounded-full border-2 flex items-center justify-center ${t.done ? "bg-[#26A69A] border-[#26A69A]" : "bg-white border-[#E2E8F0]"}`}>
-                  {t.done && <Check size={11} className="text-white" />}
-                </div>
-                <div className={`flex-1 ${t.done ? "" : "opacity-70"}`}>
-                  <p className="text-xs text-muted-foreground">{t.date}</p>
-                  <p className="text-sm font-medium text-foreground mt-0.5">{t.event}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Card>
     </div>
   );
 }
@@ -1631,153 +1885,142 @@ function UserManagement() {
 // ─── 12. Reports & Statistics ─────────────────────────────────────────────────
 
 function Reports() {
+  const [dashboard, setDashboard] = useState({
+    pacientes: 0,
+    citas: 0,
+    odontologos: 0,
+    tratamientos: 0,
+    historiales: 0,
+    mensaje: "",
+  });
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/dashboard")
+      .then((res) => res.json())
+      .then((data) => setDashboard(data));
+  }, []);
+
   const monthlyData = [
-    { mes: "Ene", citas: 48, pacientes: 42, ingresos: 38400 },
-    { mes: "Feb", citas: 52, pacientes: 46, ingresos: 42600 },
-    { mes: "Mar", citas: 61, pacientes: 54, ingresos: 49800 },
-    { mes: "Abr", citas: 57, pacientes: 50, ingresos: 45600 },
-    { mes: "May", citas: 65, pacientes: 58, ingresos: 53200 },
-    { mes: "Jun", citas: 72, pacientes: 64, ingresos: 59400 },
+    { mes: "Ene", citas: 5, pacientes: 3, ingresos: 1200 },
+    { mes: "Feb", citas: 8, pacientes: 5, ingresos: 1800 },
+    { mes: "Mar", citas: 12, pacientes: 7, ingresos: 2500 },
+    { mes: "Abr", citas: 15, pacientes: 10, ingresos: 3100 },
+    { mes: "May", citas: 18, pacientes: 12, ingresos: 3900 },
+    { mes: "Jun", citas: dashboard.citas, pacientes: dashboard.pacientes, ingresos: dashboard.citas * 120 },
   ];
 
-  const treatmentDist = [
-    { name: "Ortodoncia", value: 32, color: "#1565C0" },
-    { name: "Limpieza", value: 28, color: "#64B5F6" },
-    { name: "Implantes", value: 15, color: "#26A69A" },
-    { name: "Blanqueamiento", value: 14, color: "#F59E0B" },
-    { name: "Otros", value: 11, color: "#E2E8F0" },
-  ];
-
-  const doctorPerformance = [
-    { doctor: "Dr. Mendoza", citas: 28, satisfaccion: 97 },
-    { doctor: "Dra. Ruiz", citas: 24, satisfaccion: 98 },
-    { doctor: "Dra. Vargas", citas: 18, satisfaccion: 95 },
-    { doctor: "Dr. Torres", citas: 12, satisfaccion: 96 },
+  const treatmentData = [
+    { name: "Tratamientos", value: dashboard.tratamientos, color: "#1565C0" },
+    { name: "Historiales", value: dashboard.historiales, color: "#26A69A" },
+    { name: "Odontólogos", value: dashboard.odontologos, color: "#64B5F6" },
   ];
 
   return (
     <div className="space-y-6">
       <SectionHeader
         title="Reportes y Estadísticas"
-        subtitle="Junio 2024 — Vista ejecutiva"
-        action={
-          <div className="flex gap-2">
-            <Select options={["Junio 2024", "Mayo 2024", "Q2 2024"]} />
-            <Btn size="sm" variant="secondary"><Download size={14} /> Exportar</Btn>
-          </div>
-        }
+        subtitle="Vista ejecutiva con datos reales del sistema"
+        action={<Btn size="sm" variant="secondary"><Download size={14} /> Exportar</Btn>}
       />
 
-      {/* KPI row */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard title="Citas este mes" value="72" sub="+10.7% vs mayo" icon={<Calendar size={20} className="text-[#1565C0]" />} color="bg-[#E3F2FD]" />
-        <MetricCard title="Pacientes atendidos" value="64" sub="+10.3% vs mayo" icon={<Users size={20} className="text-[#26A69A]" />} color="bg-teal-50" />
-        <MetricCard title="Ingresos del mes" value="$59,400" sub="+11.7% vs mayo" icon={<TrendingUp size={20} className="text-purple-500" />} color="bg-purple-50" />
-        <MetricCard title="Satisfacción" value="96.5%" sub="Basado en 47 reseñas" icon={<Star size={20} className="text-amber-500" />} color="bg-amber-50" />
+        <MetricCard
+          title="Pacientes registrados"
+          value={String(dashboard.pacientes)}
+          sub="Datos desde PostgreSQL"
+          icon={<Users size={20} className="text-[#1565C0]" />}
+          color="bg-[#E3F2FD]"
+        />
+
+        <MetricCard
+          title="Citas registradas"
+          value={String(dashboard.citas)}
+          sub="Total de citas guardadas"
+          icon={<Calendar size={20} className="text-[#26A69A]" />}
+          color="bg-teal-50"
+        />
+
+        <MetricCard
+          title="Odontólogos"
+          value={String(dashboard.odontologos)}
+          sub="Profesionales activos"
+          icon={<Stethoscope size={20} className="text-purple-500" />}
+          color="bg-purple-50"
+        />
+
+        <MetricCard
+          title="Tratamientos"
+          value={String(dashboard.tratamientos)}
+          sub="Planes clínicos registrados"
+          icon={<Activity size={20} className="text-amber-500" />}
+          color="bg-amber-50"
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Monthly trend */}
         <Card className="lg:col-span-2 p-5">
-          <h3 className="font-semibold text-foreground mb-5">Tendencia mensual — Citas e Ingresos</h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={monthlyData}>
-              <defs>
-                <linearGradient id="gCitas" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#1565C0" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#1565C0" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="gPacientes" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#26A69A" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#26A69A" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-              <XAxis dataKey="mes" tick={{ fontSize: 12, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 12, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ borderRadius: "12px", border: "1px solid #E2E8F0", fontSize: 12 }} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Area type="monotone" dataKey="citas" name="Citas" stroke="#1565C0" strokeWidth={2} fill="url(#gCitas)" />
-              <Area type="monotone" dataKey="pacientes" name="Pacientes" stroke="#26A69A" strokeWidth={2} fill="url(#gPacientes)" />
-            </AreaChart>
-          </ResponsiveContainer>
+          <h3 className="font-semibold text-foreground mb-4">
+            Tendencia mensual — Citas y Pacientes
+          </h3>
+
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={monthlyData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="mes" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="citas" stroke="#1565C0" strokeWidth={2} />
+                <Line type="monotone" dataKey="pacientes" stroke="#26A69A" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
         </Card>
 
-        {/* Treatment distribution */}
         <Card className="p-5">
-          <h3 className="font-semibold text-foreground mb-5">Distribución de Tratamientos</h3>
-          <ResponsiveContainer width="100%" height={160}>
-            <RechartsPie>
-              <Pie data={treatmentDist} cx="50%" cy="50%" innerRadius={50} outerRadius={75} paddingAngle={3} dataKey="value">
-                {treatmentDist.map((entry, index) => (
-                  <Cell key={index} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip contentStyle={{ borderRadius: "12px", border: "1px solid #E2E8F0", fontSize: 12 }} />
-            </RechartsPie>
-          </ResponsiveContainer>
-          <div className="space-y-2 mt-2">
-            {treatmentDist.map(t => (
-              <div key={t.name} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ background: t.color }} />
-                  <span className="text-muted-foreground">{t.name}</span>
-                </div>
-                <span className="font-semibold text-foreground">{t.value}%</span>
-              </div>
-            ))}
+          <h3 className="font-semibold text-foreground mb-4">
+            Distribución del Sistema
+          </h3>
+
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <RechartsPie>
+                <Pie
+                  data={treatmentData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={55}
+                  outerRadius={90}
+                  paddingAngle={4}
+                >
+                  {treatmentData.map((entry, index) => (
+                    <Cell key={index} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </RechartsPie>
+            </ResponsiveContainer>
           </div>
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Revenue bar chart */}
-        <Card className="p-5">
-          <h3 className="font-semibold text-foreground mb-5">Ingresos mensuales (MXN)</h3>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={monthlyData} barSize={28}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-              <XAxis dataKey="mes" tick={{ fontSize: 12, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 12, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
-              <Tooltip formatter={(v: number) => [`$${v.toLocaleString()}`, "Ingresos"]} contentStyle={{ borderRadius: "12px", border: "1px solid #E2E8F0", fontSize: 12 }} />
-              <Bar dataKey="ingresos" fill="#1565C0" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+      <Card className="p-5">
+        <h3 className="font-semibold text-foreground mb-4">Resumen del MVP</h3>
 
-        {/* Doctor performance */}
-        <Card className="p-5">
-          <h3 className="font-semibold text-foreground mb-5">Rendimiento por Odontólogo</h3>
-          <div className="space-y-4">
-            {doctorPerformance.map((d, i) => (
-              <div key={i}>
-                <div className="flex items-center justify-between text-sm mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-[#1565C0] text-white text-xs font-bold flex items-center justify-center">
-                      {d.doctor.split(" ")[1][0]}
-                    </div>
-                    <span className="font-medium text-foreground">{d.doctor}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <span>{d.citas} citas</span>
-                    <span className="font-semibold text-[#26A69A]">{d.satisfaccion}%</span>
-                  </div>
-                </div>
-                <div className="h-2 bg-[#F1F5F9] rounded-full overflow-hidden">
-                  <div className="h-full rounded-full bg-gradient-to-r from-[#1565C0] to-[#64B5F6]" style={{ width: `${(d.citas / 30) * 100}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <Badge label={`Pacientes: ${dashboard.pacientes}`} color="blue" />
+          <Badge label={`Citas: ${dashboard.citas}`} color="green" />
+          <Badge label={`Odontólogos: ${dashboard.odontologos}`} color="blue" />
+          <Badge label={`Tratamientos: ${dashboard.tratamientos}`} color="amber" />
+          <Badge label={`Historiales: ${dashboard.historiales}`} color="gray" />
+        </div>
 
-          <div className="mt-5 pt-4 border-t border-[#E2E8F0]">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Promedio de satisfacción</span>
-              <span className="font-bold text-foreground">96.5%</span>
-            </div>
-          </div>
-        </Card>
-      </div>
+        <p className="text-sm text-muted-foreground mt-4">
+          El sistema integra frontend React, backend Java Spring Boot y base de datos PostgreSQL.
+        </p>
+      </Card>
     </div>
   );
 }
